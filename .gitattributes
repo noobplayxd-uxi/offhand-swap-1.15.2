@@ -1,0 +1,17 @@
+# Auto-detect text files and normalise line endings in the repo to LF
+* text=auto
+
+# Windows scripts must keep CRLF so they run correctly
+*.bat           text eol=crlf
+*.cmd           text eol=crlf
+gradlew.bat     text eol=crlf
+
+# Unix scripts must keep LF
+gradlew         text eol=lf
+*.sh            text eol=lf
+
+# Treat common binary formats as binary (no line-ending conversion)
+*.jar   binary
+*.png   binary
+*.zip   binary
+*.class binary
