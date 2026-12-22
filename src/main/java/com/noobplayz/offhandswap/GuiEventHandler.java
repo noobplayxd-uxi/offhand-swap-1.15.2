@@ -22,14 +22,15 @@ public class GuiEventHandler {
         if (event.getKeyCode() != GLFW.GLFW_KEY_F) return;
 
         InventoryScreen screen = (InventoryScreen) event.getGui();
-        Slot slot = getSlotUnderMouse(screen);
+        double[] scaledMouse = getScaledMousePos();
+        Slot slot = getSlotAt(screen, scaledMouse[0], scaledMouse[1]);
         if (slot == null || !slot.getHasStack()) return;
 
         int slotIndex = slot.getSlotIndex();
         if (slotIndex < 0 || slotIndex > 35) return;
 
         ModNetwork.INSTANCE.sendToServer(new OffhandSwapPacket(slotIndex));
-        event.setCanceled(true); // Prevent any extra vanilla F behavior
+        event.setCanceled(true);
     }
 
     // 2. Shift + Left Click on Totem/Shield swaps it into the offhand
@@ -40,7 +41,7 @@ public class GuiEventHandler {
         if (!Screen.hasShiftDown()) return;
 
         InventoryScreen screen = (InventoryScreen) event.getGui();
-        Slot slot = getSlotUnderMouse(screen);
+        Slot slot = getSlotAt(screen, event.getMouseX(), event.getMouseY());
         if (slot == null || !slot.getHasStack()) return;
 
         ItemStack stack = slot.getStack();
@@ -52,15 +53,18 @@ public class GuiEventHandler {
         if (slotIndex < 0 || slotIndex > 35) return;
 
         ModNetwork.INSTANCE.sendToServer(new OffhandSwapPacket(slotIndex));
-        event.setCanceled(true); // Prevent vanilla Shift+Left click from moving item to hotbar
+        event.setCanceled(true);
     }
 
-    // Helper: get the slot under the mouse
-    private static Slot getSlotUnderMouse(InventoryScreen screen) {
-        double mouseX = Minecraft.getInstance().mouseHelper.getMouseX();
-        double mouseY = Minecraft.getInstance().mouseHelper.getMouseY();
-        // InventoryScreen extends ContainerScreen, so getSlotUnderMouse could be used,
-        // but in 1.15.2 it is protected, so iterate slots manually instead
+    private static double[] getScaledMousePos() {
+        Minecraft mc = Minecraft.getInstance();
+        double scale = mc.getMainWindow().getGuiScaleFactor();
+        double mouseX = mc.mouseHelper.getMouseX() / scale;
+        double mouseY = mc.mouseHelper.getMouseY() / scale;
+        return new double[]{mouseX, mouseY};
+    }
+
+    private static Slot getSlotAt(InventoryScreen screen, double mouseX, double mouseY) {
         for (Slot slot : screen.getContainer().inventorySlots) {
             if (isMouseOverSlot(slot, mouseX, mouseY, screen)) {
                 return slot;
