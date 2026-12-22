@@ -40,9 +40,8 @@ public class OffhandSwapPacket {
             inv.setInventorySlotContents(40, targetStack);
             inv.setInventorySlotContents(targetSlot, offhandStack);
 
-            // In 1.15.2, use sendSlotContents to sync to the client
-            player.connection.sendSlotContents(player.container, 40, inv.getStackInSlot(40));
-            player.connection.sendSlotContents(player.container, targetSlot, inv.getStackInSlot(targetSlot));
+            // Sync updated container slots to the client in 1.15.2
+            player.container.detectAndSendChanges();
         });
         ctx.get().setPacketHandled(true);
     }
