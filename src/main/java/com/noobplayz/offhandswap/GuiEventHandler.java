@@ -1,6 +1,7 @@
 package com.noobplayz.offhandswap;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.inventory.InventoryScreen;
 import net.minecraft.inventory.container.Slot;
 import net.minecraft.item.ItemStack;
