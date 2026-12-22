@@ -3,6 +3,7 @@ package com.noobplayz.offhandswap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.inventory.InventoryScreen;
+import net.minecraft.inventory.container.ClickType;
 import net.minecraft.inventory.container.Slot;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
@@ -15,6 +16,9 @@ import org.lwjgl.glfw.GLFW;
 @OnlyIn(Dist.CLIENT)
 public class GuiEventHandler {
 
+    private static final int OFFHAND_SLOT_ID = 45;
+    private static final int OFFHAND_SWAP_BUTTON = 40;
+
     // 1. F key in inventory screen swaps hovered slot with offhand
     @SubscribeEvent
     public void onInventoryKey(GuiScreenEvent.KeyboardKeyPressedEvent event) {
@@ -24,12 +28,9 @@ public class GuiEventHandler {
         InventoryScreen screen = (InventoryScreen) event.getGui();
         double[] scaledMouse = getScaledMousePos();
         Slot slot = getSlotAt(screen, scaledMouse[0], scaledMouse[1]);
-        if (slot == null || !slot.getHasStack()) return;
+        if (!isValidSwapSlot(slot)) return;
 
-        int slotIndex = slot.getSlotIndex();
-        if (slotIndex < 0 || slotIndex > 35) return;
-
-        ModNetwork.INSTANCE.sendToServer(new OffhandSwapPacket(slotIndex));
+        swapWithOffhand(screen, slot);
         event.setCanceled(true);
     }
 
@@ -42,18 +43,35 @@ public class GuiEventHandler {
 
         InventoryScreen screen = (InventoryScreen) event.getGui();
         Slot slot = getSlotAt(screen, event.getMouseX(), event.getMouseY());
-        if (slot == null || !slot.getHasStack()) return;
+        if (!isValidSwapSlot(slot)) return;
 
         ItemStack stack = slot.getStack();
         if (stack.getItem() != Items.TOTEM_OF_UNDYING && stack.getItem() != Items.SHIELD) {
             return;
         }
 
-        int slotIndex = slot.getSlotIndex();
-        if (slotIndex < 0 || slotIndex > 35) return;
-
-        ModNetwork.INSTANCE.sendToServer(new OffhandSwapPacket(slotIndex));
+        swapWithOffhand(screen, slot);
         event.setCanceled(true);
+    }
+
+    private static boolean isValidSwapSlot(Slot slot) {
+        if (slot == null || !slot.getHasStack()) return false;
+        // PlayerContainer slots: 9-35 main inventory, 36-44 hotbar (skip offhand 45 & crafting/armor)
+        return slot.slotNumber >= 9 && slot.slotNumber <= 44;
+    }
+
+    private static void swapWithOffhand(InventoryScreen screen, Slot slot) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.playerController == null) return;
+
+        int windowId = screen.getContainer().windowId;
+        mc.playerController.windowClick(
+                windowId,
+                slot.slotNumber,
+                OFFHAND_SWAP_BUTTON,
+                ClickType.SWAP,
+                mc.player
+        );
     }
 
     private static double[] getScaledMousePos() {
