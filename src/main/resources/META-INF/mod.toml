@@ -1,0 +1,27 @@
+modLoader="javafml"
+loaderVersion="[31,)"
+license="MIT"
+issueTrackerURL="https://example.com/issues"
+
+[[mods]]
+modId="offhandswap"
+version="1.0.0"
+displayName="Offhand Swap 1.15.2"
+description='''
+Press F while hovering an item in your inventory to swap it with your offhand.
+Shift + Left Click a Totem of Undying or Shield to swap it into your offhand.
+'''
+
+[[dependencies.offhandswap]]
+modId="forge"
+mandatory=true
+versionRange="[31,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.offhandswap]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.15.2,1.16)"
+ordering="NONE"
+side="BOTH"
