@@ -23,7 +23,9 @@ public class GuiEventHandler {
         if (!(event.getGui() instanceof InventoryScreen)) return;
 
         Minecraft mc = Minecraft.getInstance();
-        int swapKeyCode = mc.gameSettings.keyBindSwapHands.getKey().getKeyCode();
+
+        // Custom keybind (shown in Controls -> Key Binds -> OffhandSwap)
+        int swapKeyCode = KeyBindings.SWAP_INVENTORY.getKey().getKeyCode();
         if (event.getKeyCode() != swapKeyCode) return;
 
         InventoryScreen screen = (InventoryScreen) event.getGui();
@@ -43,8 +45,8 @@ public class GuiEventHandler {
     @SubscribeEvent
     public void onInventoryMouseClick(GuiScreenEvent.MouseClickedEvent.Pre event) {
         if (!(event.getGui() instanceof InventoryScreen)) return;
-        if (event.getButton() != 0) return; // Left click
-        if (!Screen.hasShiftDown()) return;
+        if (event.getButton() != 0) return;          // Left click only
+        if (!Screen.hasShiftDown()) return;          // Must hold Shift
 
         Minecraft mc = Minecraft.getInstance();
         InventoryScreen screen = (InventoryScreen) event.getGui();
@@ -70,6 +72,7 @@ public class GuiEventHandler {
     private static boolean swapWithOffhand(Minecraft mc, InventoryScreen screen, Slot slot) {
         if (mc.player == null || mc.playerController == null) return false;
         if (slot.slotNumber == OFFHAND_SLOT_ID) return false;
+
         // Avoid mixing stacks if the player is already dragging an item on the cursor
         if (!mc.player.inventory.getItemStack().isEmpty()) return false;
 
