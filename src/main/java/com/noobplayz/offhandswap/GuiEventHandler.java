@@ -11,7 +11,6 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import net.minecraftforge.client.event.GuiScreenEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
-import org.lwjgl.glfw.GLFW;
 
 @OnlyIn(Dist.CLIENT)
 public class GuiEventHandler {
@@ -19,34 +18,37 @@ public class GuiEventHandler {
     private static final int OFFHAND_SLOT_ID = 45;
     private static final boolean DEBUG_LOG = false;
 
-    // 1. F key in inventory screen swaps hovered slot with offhand
     @SubscribeEvent
-    public void onInventoryKey(GuiScreenEvent.KeyboardKeyPressedEvent event) {
+    public void onInventoryKey(GuiScreenEvent.KeyboardKeyPressedEvent.Pre event) {
         if (!(event.getGui() instanceof InventoryScreen)) return;
-        if (event.getKeyCode() != GLFW.GLFW_KEY_F) return;
+
+        Minecraft mc = Minecraft.getInstance();
+        int swapKeyCode = mc.gameSettings.keyBindSwapHands.getKey().getKeyCode();
+        if (event.getKeyCode() != swapKeyCode) return;
 
         InventoryScreen screen = (InventoryScreen) event.getGui();
-        double[] scaledMouse = getScaledMousePos();
+        double[] scaledMouse = getScaledMousePos(mc);
         Slot slot = getSlotAt(screen, scaledMouse[0], scaledMouse[1]);
         if (!isValidSwapSlot(slot)) return;
 
         if (DEBUG_LOG) {
-            System.out.println("[OffhandSwap] F swap slot=" + slot.slotNumber);
+            System.out.println("[OffhandSwap] Key swap slot=" + slot.slotNumber);
         }
 
-        swapWithOffhand(screen, slot);
-        event.setCanceled(true);
+        if (swapWithOffhand(mc, screen, slot)) {
+            event.setCanceled(true);
+        }
     }
 
-    // 2. Shift + Left Click on Totem/Shield swaps it into the offhand
     @SubscribeEvent
     public void onInventoryMouseClick(GuiScreenEvent.MouseClickedEvent.Pre event) {
         if (!(event.getGui() instanceof InventoryScreen)) return;
-        if (event.getButton() != GLFW.GLFW_MOUSE_BUTTON_LEFT) return;
+        if (event.getButton() != 0) return; // Left click
         if (!Screen.hasShiftDown()) return;
 
+        Minecraft mc = Minecraft.getInstance();
         InventoryScreen screen = (InventoryScreen) event.getGui();
-        double[] scaledMouse = getScaledMousePos();
+        double[] scaledMouse = getScaledMousePos(mc);
         Slot slot = getSlotAt(screen, scaledMouse[0], scaledMouse[1]);
         if (!isValidSwapSlot(slot)) return;
 
@@ -55,40 +57,43 @@ public class GuiEventHandler {
             return;
         }
 
-        swapWithOffhand(screen, slot);
-        event.setCanceled(true);
+        if (swapWithOffhand(mc, screen, slot)) {
+            event.setCanceled(true);
+        }
     }
 
     private static boolean isValidSwapSlot(Slot slot) {
         if (slot == null || !slot.getHasStack()) return false;
-        // PlayerContainer slots: 9-35 main inventory, 36-44 hotbar
         return slot.slotNumber >= 9 && slot.slotNumber <= 44;
     }
 
-    private static void swapWithOffhand(InventoryScreen screen, Slot slot) {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.playerController == null) return;
-        if (slot.slotNumber == OFFHAND_SLOT_ID) return;
+    private static boolean swapWithOffhand(Minecraft mc, InventoryScreen screen, Slot slot) {
+        if (mc.player == null || mc.playerController == null) return false;
+        if (slot.slotNumber == OFFHAND_SLOT_ID) return false;
+        // Avoid mixing stacks if the player is already dragging an item on the cursor
+        if (!mc.player.inventory.getItemStack().isEmpty()) return false;
 
         int windowId = screen.getContainer().windowId;
         int slotId = slot.slotNumber;
-       
+
         mc.playerController.windowClick(windowId, slotId, 0, ClickType.PICKUP, mc.player);
         mc.playerController.windowClick(windowId, OFFHAND_SLOT_ID, 0, ClickType.PICKUP, mc.player);
+
         if (!mc.player.inventory.getItemStack().isEmpty()) {
             mc.playerController.windowClick(windowId, slotId, 0, ClickType.PICKUP, mc.player);
         }
         if (!mc.player.inventory.getItemStack().isEmpty()) {
             mc.playerController.windowClick(windowId, OFFHAND_SLOT_ID, 0, ClickType.PICKUP, mc.player);
         }
+        return true;
     }
 
-    private static double[] getScaledMousePos() {
-        Minecraft mc = Minecraft.getInstance();
+    private static double[] getScaledMousePos(Minecraft mc) {
         double scale = mc.getMainWindow().getGuiScaleFactor();
-        double mouseX = mc.mouseHelper.getMouseX() / scale;
-        double mouseY = mc.mouseHelper.getMouseY() / scale;
-        return new double[]{mouseX, mouseY};
+        return new double[]{
+                mc.mouseHelper.getMouseX() / scale,
+                mc.mouseHelper.getMouseY() / scale
+        };
     }
 
     private static Slot getSlotAt(InventoryScreen screen, double mouseX, double mouseY) {
@@ -101,10 +106,8 @@ public class GuiEventHandler {
     }
 
     private static boolean isMouseOverSlot(Slot slot, double mouseX, double mouseY, InventoryScreen screen) {
-        int guiLeft = (screen.width - screen.getXSize()) / 2;
-        int guiTop = (screen.height - screen.getYSize()) / 2;
-        double slotX = mouseX - guiLeft;
-        double slotY = mouseY - guiTop;
+        double slotX = mouseX - screen.getGuiLeft();
+        double slotY = mouseY - screen.getGuiTop();
         return slotX >= slot.xPos && slotX < slot.xPos + 16
                 && slotY >= slot.yPos && slotY < slot.yPos + 16;
     }
