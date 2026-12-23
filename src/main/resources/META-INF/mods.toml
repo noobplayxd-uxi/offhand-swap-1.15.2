@@ -13,15 +13,15 @@ Shift + Left Click a Totem of Undying or Shield to swap it into your offhand.
 '''
 
 [[dependencies.offhandswap]]
-modId="forge"
-mandatory=true
-versionRange="[31,)"
-ordering="NONE"
-side="BOTH"
+    modId="forge"
+    mandatory=true
+    versionRange="[31,)"
+    ordering="NONE"
+    side="CLIENT"
 
 [[dependencies.offhandswap]]
-modId="minecraft"
-mandatory=true
-versionRange="[1.15.2,1.16)"
-ordering="NONE"
-side="BOTH"
+    modId="minecraft"
+    mandatory=true
+    versionRange="[1.15.2,1.16)"
+    ordering="NONE"
+    side="CLIENT"
