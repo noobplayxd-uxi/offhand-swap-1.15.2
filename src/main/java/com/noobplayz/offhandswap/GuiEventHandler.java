@@ -17,7 +17,7 @@ import org.lwjgl.glfw.GLFW;
 public class GuiEventHandler {
 
     private static final int OFFHAND_SLOT_ID = 45;
-    private static final int OFFHAND_SWAP_BUTTON = 40;
+    private static final boolean DEBUG_LOG = false;
 
     // 1. F key in inventory screen swaps hovered slot with offhand
     @SubscribeEvent
@@ -29,6 +29,10 @@ public class GuiEventHandler {
         double[] scaledMouse = getScaledMousePos();
         Slot slot = getSlotAt(screen, scaledMouse[0], scaledMouse[1]);
         if (!isValidSwapSlot(slot)) return;
+
+        if (DEBUG_LOG) {
+            System.out.println("[OffhandSwap] F swap slot=" + slot.slotNumber);
+        }
 
         swapWithOffhand(screen, slot);
         event.setCanceled(true);
@@ -42,7 +46,8 @@ public class GuiEventHandler {
         if (!Screen.hasShiftDown()) return;
 
         InventoryScreen screen = (InventoryScreen) event.getGui();
-        Slot slot = getSlotAt(screen, event.getMouseX(), event.getMouseY());
+        double[] scaledMouse = getScaledMousePos();
+        Slot slot = getSlotAt(screen, scaledMouse[0], scaledMouse[1]);
         if (!isValidSwapSlot(slot)) return;
 
         ItemStack stack = slot.getStack();
@@ -56,22 +61,26 @@ public class GuiEventHandler {
 
     private static boolean isValidSwapSlot(Slot slot) {
         if (slot == null || !slot.getHasStack()) return false;
-        // PlayerContainer slots: 9-35 main inventory, 36-44 hotbar (skip offhand 45 & crafting/armor)
+        // PlayerContainer slots: 9-35 main inventory, 36-44 hotbar
         return slot.slotNumber >= 9 && slot.slotNumber <= 44;
     }
 
     private static void swapWithOffhand(InventoryScreen screen, Slot slot) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.playerController == null) return;
+        if (slot.slotNumber == OFFHAND_SLOT_ID) return;
 
         int windowId = screen.getContainer().windowId;
-        mc.playerController.windowClick(
-                windowId,
-                slot.slotNumber,
-                OFFHAND_SWAP_BUTTON,
-                ClickType.SWAP,
-                mc.player
-        );
+        int slotId = slot.slotNumber;
+       
+        mc.playerController.windowClick(windowId, slotId, 0, ClickType.PICKUP, mc.player);
+        mc.playerController.windowClick(windowId, OFFHAND_SLOT_ID, 0, ClickType.PICKUP, mc.player);
+        if (!mc.player.inventory.getItemStack().isEmpty()) {
+            mc.playerController.windowClick(windowId, slotId, 0, ClickType.PICKUP, mc.player);
+        }
+        if (!mc.player.inventory.getItemStack().isEmpty()) {
+            mc.playerController.windowClick(windowId, OFFHAND_SLOT_ID, 0, ClickType.PICKUP, mc.player);
+        }
     }
 
     private static double[] getScaledMousePos() {
