@@ -11,7 +11,7 @@ apply plugin: 'net.minecraftforge.gradle'
 apply plugin: 'eclipse'
 
 version = '1.0.0'
-group = 'com.example.offhandswap'
+group = 'com.noobplayz.offhandswap'
 archivesBaseName = 'offhandswap'
 
 sourceCompatibility = targetCompatibility = compileJava.sourceCompatibility = compileJava.targetCompatibility = '1.8'
